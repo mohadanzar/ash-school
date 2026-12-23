@@ -1,0 +1,48 @@
+# docker compose up --build   ->  web app on http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    ports: ["5433:5432"]   # 5433 on host — avoids clash with a local PostgreSQL on 5432
+    environment:
+      POSTGRES_USER: school
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-school}
+      POSTGRES_DB: school_erp
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U school -d school_erp"]
+      interval: 5s
+      retries: 20
+
+  mailhog:            # catches outgoing emails; view them at http://localhost:8025
+    image: mailhog/mailhog
+    ports: ["8025:8025"]
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql+asyncpg://school:${DB_PASSWORD:-school}@db:5432/school_erp
+      SECRET_KEY: ${SECRET_KEY:-change-me-to-a-long-random-string}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@school.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@12345}
+      CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+      FRONTEND_URL: http://localhost:8080
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
+      STORAGE_DIR: /app/storage
+      BACKGROUND_WORKER: "true"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    volumes: [storage:/app/storage]
+    ports: ["8000:8000"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+
+volumes:
+  pgdata:
+  storage:

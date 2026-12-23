@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { @apply bg-paper text-ink font-sans antialiased; }
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50; }
+  .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
+  .btn-ghost { @apply btn bg-transparent text-ink-soft hover:bg-black/5; }
+  .input { @apply w-full rounded-lg border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+  .card { @apply rounded-xl border border-black/10 bg-white p-5 shadow-sm; }
+  .label { @apply mb-1 block text-xs font-medium uppercase tracking-wide text-ink-soft; }
+  .th { @apply px-3 py-2 text-left text-xs font-medium uppercase tracking-wide text-ink-soft; }
+  .td { @apply px-3 py-2 text-sm; }
+}
