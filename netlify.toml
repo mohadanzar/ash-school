@@ -1,5 +1,8 @@
 # School ERP — frontend on Netlify (API is deployed separately, e.g. Render)
 # Docs: docs/NETLIFY.md
+#
+# Set NETLIFY_API_ORIGIN in the Netlify UI to your API URL (Render/Railway).
+# Edge proxy + _redirects (with force) forward /api and /files to that host.
 
 [build]
   base = "frontend"

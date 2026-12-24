@@ -20,15 +20,18 @@ After both are live, the browser talks to your Netlify URL; API traffic is proxi
 ## 2. Deploy the frontend on Netlify
 
 1. **Add new site → Import from Git** and select this repo.
-2. Netlify reads root **`netlify.toml`** (builds `frontend/`, publishes `frontend/dist`).
+2. Netlify reads root **`netlify.toml`** (builds `frontend/`, publishes `frontend/dist`). Do **not** set the Netlify UI “Base directory” to `frontend` only — leave it empty so the repo-root `netlify.toml` and `netlify/edge-functions` are used.
 3. Set **environment variables** (Site settings → Environment variables):
 
    | Variable | Value | Required |
    |----------|--------|----------|
-   | `NETLIFY_API_ORIGIN` | `https://school-erp-api.onrender.com` (no trailing slash) | **Recommended** — enables `/api` and `/files` proxy |
+   | `NETLIFY_API_ORIGIN` | `https://school-erp-api.onrender.com` (no trailing slash) | **Required** — Edge proxy + build redirects send `/api` and `/files` here |
    | `VITE_API_ORIGIN` | Leave **unset** when using the proxy | Optional — only if you call the API directly (requires CORS) |
 
-4. **Deploy site**.
+   For **ash-school.netlify.app**, use your real Render API URL and set on the API:
+   `CORS_ORIGINS=https://ash-school.netlify.app` and `FRONTEND_URL=https://ash-school.netlify.app`.
+
+4. **Deploy site** (clear build cache if an older deploy had no API URL).
 5. Copy the Netlify URL (e.g. `https://your-app.netlify.app`) back to Render:
    - Update **`FRONTEND_URL`** and **`CORS_ORIGINS`** on the API service.
    - Redeploy the API if you changed env vars.

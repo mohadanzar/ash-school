@@ -59,8 +59,14 @@ export function errorMessage(e: unknown): string {
   const msg = ae.response?.data?.error?.message;
   if (msg) return msg;
   if (ae.response?.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  const plainDetail = (ae.response?.data as { detail?: string } | undefined)?.detail;
+  if (ae.response?.status === 503 && plainDetail) return plainDetail;
   if (ae.response?.status === 404) {
     if (msg) return msg;
+    const path = String(ae.config?.url ?? ae.config?.baseURL ?? "");
+    if (path.includes("auth") || path.includes("/api")) {
+      return "API not connected. Deploy the backend (e.g. Render), set NETLIFY_API_ORIGIN on Netlify to that API URL, and redeploy.";
+    }
     return "Not found.";
   }
   if (ae.code === "ERR_NETWORK") return "Cannot reach the server. Is the backend running?";
