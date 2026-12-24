@@ -27,9 +27,19 @@ ROUTER_MODULES = [
 ]
 
 
+async def _ensure_schema() -> None:
+    from app.core.database import engine
+
+    async with engine.begin() as conn:
+        await conn.exec_driver_sql(
+            "ALTER TABLE school_profile ADD COLUMN IF NOT EXISTS ui_themes JSONB"
+        )
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """Runs the email/SMS queue worker inside the API process (no Celery needed locally)."""
+    await _ensure_schema()
     task = None
     if settings.background_worker:
         from app.core.database import SessionLocal
@@ -77,6 +87,15 @@ def create_app() -> FastAPI:
 
     storage_root()
     app.include_router(files_router)
+
+    @app.get("/", tags=["system"])
+    async def root():
+        return {
+            "service": "School ERP API",
+            "docs": "/docs",
+            "health": "/health",
+            "api": "/api/v1",
+        }
 
     @app.get("/health", tags=["system"])
     async def health():

@@ -58,6 +58,10 @@ export function errorMessage(e: unknown): string {
   const msg = ae.response?.data?.error?.message;
   if (msg) return msg;
   if (ae.response?.status === 429) return "Too many attempts. Please wait a minute and try again.";
+  if (ae.response?.status === 404) {
+    if (msg) return msg;
+    return "Not found.";
+  }
   if (ae.code === "ERR_NETWORK") return "Cannot reach the server. Is the backend running?";
   return "Something went wrong. Please try again.";
 }

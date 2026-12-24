@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Users, UserPlus, ArrowUpCircle } from "lucide-react";
 import type { AppModule } from "../types";
 import StudentList from "./StudentList";
 import AdmissionForm from "./AdmissionForm";
@@ -12,6 +12,10 @@ const mod: AppModule = {
     { path: "/students/promotions", element: <Promotions /> },
     { path: "/students/:id", element: <StudentDetail /> },
   ],
-  nav: [{ label: "Students", to: "/students", icon: Users, permission: "students:read", order: 10 }],
+  nav: [
+    { label: "All students", to: "/students", icon: Users, permission: "students:read", order: 10 },
+    { label: "New admission", to: "/students/new", icon: UserPlus, permission: "students:create", order: 11 },
+    { label: "Promotions", to: "/students/promotions", icon: ArrowUpCircle, permission: "students:update", order: 12 },
+  ],
 };
 export default mod;

@@ -25,10 +25,12 @@ from app.modules.administration.models import (
     Grade,
     PasswordResetToken,
     RefreshToken,
+    SchoolProfile,
     Section,
     Subject,
     User,
 )
+from app.modules.administration.setup import _merged_themes, theme_role_for_user
 from app.modules.students.models import Enrollment, Student, StudentGuardian
 from app.modules.teachers.models import TeachingAssignment
 
@@ -111,6 +113,8 @@ async def build_me(db: AsyncSession, cu: CurrentUser) -> dict:
     out["current_academic_year"] = (
         {"id": str(current_year.id), "name": current_year.name} if current_year else None
     )
+    if cu.teacher_id is not None:
+        out["teacher_id"] = str(cu.teacher_id)
 
     if cu.teacher_id is not None and current_year is not None:
         rows = (
@@ -125,7 +129,6 @@ async def build_me(db: AsyncSession, cu: CurrentUser) -> dict:
                 )
             )
         ).all()
-        out["teacher_id"] = str(cu.teacher_id)
         out["teaching_summary"] = [
             {
                 "section_id": str(r.id),
@@ -217,7 +220,22 @@ async def login(body: LoginIn, request: Request, db: AsyncSession = Depends(get_
     from app.core.permissions import load_current_user
 
     cu = await load_current_user(db, user.id)
-    return {**tokens, "user": await build_me(db, cu)}
+    school = await db.get(SchoolProfile, 1)
+    ui_themes = _merged_themes(school.ui_themes if school else None)
+    role_key = theme_role_for_user(
+        cu.user.user_type,
+        teacher_id=cu.teacher_id,
+        guardian_id=cu.guardian_id,
+        is_super_admin=cu.is_super_admin,
+        permissions=cu.permissions,
+    )
+    me_body = await build_me(db, cu)
+    return {
+        **tokens,
+        "user": {**me_body, "ui_themes": ui_themes, "theme_role": role_key},
+        "ui_themes": ui_themes,
+        "theme_role": role_key,
+    }
 
 
 @router.post("/auth/refresh")
@@ -325,9 +343,22 @@ async def change_password(
     return {"message": "Password changed"}
 
 
+async def _session_branding(db: AsyncSession, cu: CurrentUser) -> dict:
+    school = await db.get(SchoolProfile, 1)
+    ui_themes = _merged_themes(school.ui_themes if school else None)
+    role_key = theme_role_for_user(
+        cu.user.user_type,
+        teacher_id=cu.teacher_id,
+        guardian_id=cu.guardian_id,
+        is_super_admin=cu.is_super_admin,
+        permissions=cu.permissions,
+    )
+    return {"ui_themes": ui_themes, "theme_role": role_key}
+
+
 @router.get("/me")
 async def me(cu: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    return await build_me(db, cu)
+    return {**(await build_me(db, cu)), **(await _session_branding(db, cu))}
 
 
 @router.patch("/me")

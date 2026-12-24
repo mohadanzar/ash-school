@@ -69,8 +69,9 @@ async def test_teacher_dashboard_unmarked_and_pending_marks(client, admin):
 async def test_authz_audit_only_auth_routes_are_public(client):
     paths = (await client.get("/openapi.json")).json()["paths"]
     public = sorted(f"{m.upper()} {p}" for p, v in paths.items() for m, op in v.items() if not op.get("security"))
-    assert public == ["GET /health", "POST /api/v1/auth/forgot-password", "POST /api/v1/auth/login",
-                      "POST /api/v1/auth/logout", "POST /api/v1/auth/refresh", "POST /api/v1/auth/reset-password"]
+    assert public == ["GET /health", "GET /api/v1/school/branding", "POST /api/v1/auth/forgot-password",
+                      "POST /api/v1/auth/login", "POST /api/v1/auth/logout", "POST /api/v1/auth/refresh",
+                      "POST /api/v1/auth/reset-password"]
     for p in ("/api/v1/students", "/api/v1/fees/invoices", "/api/v1/dashboard/admin", "/api/v1/ai/insights", "/files/x.pdf"):
         assert (await client.get(p)).status_code == 401
 

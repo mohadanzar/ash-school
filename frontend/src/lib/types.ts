@@ -11,5 +11,8 @@ export interface Me {
   must_change_password: boolean;
   is_super_admin: boolean;
   current_academic_year: { id: string; name: string } | null;
+  teacher_id?: string;
+  theme_role?: "admin" | "teacher" | "parent";
+  ui_themes?: unknown;
   [k: string]: unknown;
 }

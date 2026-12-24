@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --brand-50: 238 246 243;
+  --brand-100: 213 235 227;
+  --brand-500: 47 143 120;
+  --brand-600: 35 122 101;
+  --brand-700: 28 98 80;
+  --brand-900: 18 61 51;
+  --accent-500: 232 163 61;
+}
+
 body { @apply bg-paper text-ink font-sans antialiased; }
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50; }

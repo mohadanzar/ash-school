@@ -4,6 +4,7 @@ import Layout from "@/components/Layout";
 import { Spinner } from "@/components/ui";
 import Login from "@/modules/auth/Login";
 import { allRoutes } from "@/modules/registry";
+import DevUrlHint from "@/components/DevUrlHint";
 
 function Protected() {
   const { me, loading } = useAuth();
@@ -14,6 +15,8 @@ function Protected() {
 
 export default function App() {
   return (
+    <>
+    <DevUrlHint />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route element={<Protected />}>
@@ -21,5 +24,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   );
 }

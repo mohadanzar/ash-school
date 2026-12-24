@@ -3,9 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <title>School ERP</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("erp.ui_themes");
+          var role = localStorage.getItem("erp.last_theme_role");
+          if (!raw || !role) return;
+          var themes = JSON.parse(raw);
+          var t = themes[role];
+          if (!t || !t.sidebar) return;
+          function rgb(hex) {
+            var h = hex.replace("#", "");
+            return [
+              parseInt(h.slice(0, 2), 16),
+              parseInt(h.slice(2, 4), 16),
+              parseInt(h.slice(4, 6), 16),
+            ];
+          }
+          function set(name, c) {
+            document.documentElement.style.setProperty(name, c[0] + " " + c[1] + " " + c[2]);
+          }
+          var s = rgb(t.sidebar);
+          var p = rgb(t.primary);
+          var a = rgb(t.accent);
+          set("--brand-900", s);
+          set("--brand-700", s);
+          set("--brand-600", p);
+          set("--brand-500", p);
+          set("--brand-100", p);
+          set("--brand-50", p);
+          set("--accent-500", a);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

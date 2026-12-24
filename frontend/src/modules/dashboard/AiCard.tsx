@@ -26,12 +26,12 @@ export default function AiCard() {
 
   return (
     <section className="rounded-2xl bg-gradient-to-br from-brand-900 to-brand-700 p-6 text-white shadow-sm">
-      <div className="flex items-center gap-2 text-sm font-medium text-amber-500"><Sparkles className="h-4 w-4" /> AI insights</div>
+      <div className="flex items-center gap-2 text-sm font-medium text-accent-500"><Sparkles className="h-4 w-4" /> AI insights</div>
       <h2 className="mt-1 font-display text-xl">What would you like to know?</h2>
       <form onSubmit={submit} className="mt-4 flex gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask a question about your school…" aria-label="Ask the AI assistant"
-          className="min-w-0 flex-1 rounded-lg border-0 bg-white px-4 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-amber-500" />
-        <button className="btn bg-amber-500 text-ink hover:bg-amber-500/90"><span className="hidden sm:inline">Ask</span><ArrowRight className="h-4 w-4" /></button>
+          className="min-w-0 flex-1 rounded-lg border-0 bg-white px-4 py-2.5 text-sm text-ink outline-none focus:ring-2 focus:ring-accent-500" />
+        <button className="btn bg-accent-500 text-ink hover:bg-accent-500/90"><span className="hidden sm:inline">Ask</span><ArrowRight className="h-4 w-4" /></button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2">
         {(EXAMPLES[persona ?? "teacher"] ?? []).map((e) => (

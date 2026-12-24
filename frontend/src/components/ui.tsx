@@ -1,16 +1,11 @@
 import { ReactNode } from "react";
 import clsx from "clsx";
+import { useRegisterPageMeta } from "@/lib/pageMeta";
 
+/** Registers title/subtitle in the app shell header (see AppPageHeader). Renders nothing. */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
-  return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-display text-2xl font-semibold text-brand-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
-      </div>
-      {actions}
-    </div>
-  );
+  useRegisterPageMeta(title, subtitle, actions);
+  return null;
 }
 
 export function Stat({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: string; tone?: "default" | "warn" | "good" }) {

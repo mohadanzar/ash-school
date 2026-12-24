@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.audit import audit, row_to_dict
 from app.core.database import get_db
@@ -30,6 +31,12 @@ from app.modules.teachers.models import (
 
 router = APIRouter(tags=["administration"])
 
+DEFAULT_UI_THEMES = {
+    "admin": {"sidebar": "#123d33", "primary": "#237a65", "accent": "#e8a33d"},
+    "teacher": {"sidebar": "#1e3a5f", "primary": "#2563eb", "accent": "#38bdf8"},
+    "parent": {"sidebar": "#4a1942", "primary": "#9333ea", "accent": "#f472b6"},
+}
+
 
 def _dump(obj, **extra) -> dict:
     d = {c.name: getattr(obj, c.name) for c in obj.__table__.columns}
@@ -38,6 +45,18 @@ def _dump(obj, **extra) -> dict:
 
 
 # ------------------------------------------------------------------ school profile
+
+
+class RoleThemeIn(BaseModel):
+    sidebar: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    primary: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    accent: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+
+
+class UiThemesIn(BaseModel):
+    admin: RoleThemeIn
+    teacher: RoleThemeIn
+    parent: RoleThemeIn
 
 
 class SchoolIn(BaseModel):
@@ -60,12 +79,99 @@ class SchoolIn(BaseModel):
     currency: str | None = None
     receipt_prefix: str | None = Field(default=None, max_length=10)
     admission_prefix: str | None = Field(default=None, max_length=10)
+    ui_themes: UiThemesIn | None = None
+
+
+def _merged_themes(raw: dict | None) -> dict:
+    out = {k: dict(v) for k, v in DEFAULT_UI_THEMES.items()}
+    if raw:
+        for role, colors in raw.items():
+            if role in out and isinstance(colors, dict):
+                out[role] = {**out[role], **colors}
+    return out
+
+
+def _normalize_themes(raw: dict) -> dict:
+    """Validate and store lowercase hex colors for each portal role."""
+    validated = UiThemesIn.model_validate(raw).model_dump()
+    return {
+        role: {key: val.lower() for key, val in colors.items()}
+        for role, colors in validated.items()
+    }
+
+
+async def _school_row(db: AsyncSession) -> SchoolProfile:
+    school = await db.get(SchoolProfile, 1)
+    if school is None:
+        school = SchoolProfile(id=1, name="School")
+        db.add(school)
+        await db.flush()
+    return school
+
+
+def _set_ui_themes(school: SchoolProfile, raw: dict) -> None:
+    school.ui_themes = _normalize_themes(raw)
+    flag_modified(school, "ui_themes")
+
+
+def theme_role_for_user(user_type: str, *, teacher_id, guardian_id, is_super_admin: bool, permissions: set[str]) -> str:
+    """Which portal palette this account should use (admin / teacher / parent)."""
+    if guardian_id is not None and teacher_id is None and not (
+        is_super_admin or "dashboard:admin" in permissions
+    ):
+        return "parent"
+    if teacher_id is not None:
+        return "teacher"
+    if is_super_admin or "dashboard:admin" in permissions:
+        return "admin"
+    if user_type == "staff":
+        return "teacher"
+    return "admin"
+
+
+def _school_out(school: SchoolProfile | None) -> dict:
+    if school is None:
+        return {"ui_themes": DEFAULT_UI_THEMES}
+    d = _dump(school)
+    d["ui_themes"] = _merged_themes(school.ui_themes)
+    return d
+
+
+@router.get("/school/branding")
+async def get_school_branding(db: AsyncSession = Depends(get_db)):
+    """Public theme colors for login screen (no auth)."""
+    school = await db.get(SchoolProfile, 1)
+    return {"ui_themes": _merged_themes(school.ui_themes if school else None)}
+
+
+@router.get("/school/themes")
+async def get_school_themes(
+    _: CurrentUser = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Theme colors for every logged-in user (admin, teacher, parent)."""
+    school = await db.get(SchoolProfile, 1)
+    return {"ui_themes": _merged_themes(school.ui_themes if school else None)}
+
+
+@router.put("/school/themes")
+async def update_school_themes(
+    body: UiThemesIn,
+    cu: CurrentUser = Depends(require_permission("school:update")),
+    db: AsyncSession = Depends(get_db),
+):
+    school = await _school_row(db)
+    before = row_to_dict(school)
+    _set_ui_themes(school, body.model_dump())
+    await db.flush()
+    await audit(db, cu.id, "update", "school_ui_themes", 1, before, row_to_dict(school))
+    return {"ui_themes": _merged_themes(school.ui_themes)}
 
 
 @router.get("/school")
 async def get_school(_: CurrentUser = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     school = await db.get(SchoolProfile, 1)
-    return _dump(school)
+    return _school_out(school)
 
 
 @router.put("/school")
@@ -74,14 +180,17 @@ async def update_school(
     cu: CurrentUser = Depends(require_permission("school:update")),
     db: AsyncSession = Depends(get_db),
 ):
-    school = await db.get(SchoolProfile, 1)
+    school = await _school_row(db)
     before = row_to_dict(school)
-    for k, v in body.model_dump(exclude_unset=True).items():
+    data = body.model_dump(exclude_unset=True)
+    if "ui_themes" in data and data["ui_themes"] is not None:
+        _set_ui_themes(school, data.pop("ui_themes"))
+    for k, v in data.items():
         if v is not None:
             setattr(school, k, v)
     await db.flush()
     await audit(db, cu.id, "update", "school_profile", 1, before, row_to_dict(school))
-    return _dump(school)
+    return _school_out(school)
 
 
 # ------------------------------------------------------------------ academic years

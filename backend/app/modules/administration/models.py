@@ -144,6 +144,7 @@ class SchoolProfile(Base, TimestampMixin):
     currency: Mapped[str] = mapped_column(String(3), default="INR")
     receipt_prefix: Mapped[str] = mapped_column(String(10), default="RCP")
     admission_prefix: Mapped[str] = mapped_column(String(10), default="ADM")
+    ui_themes: Mapped[dict | None] = mapped_column(JSONB)
 
 
 class AcademicYear(Base, TimestampMixin):

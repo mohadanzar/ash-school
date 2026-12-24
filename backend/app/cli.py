@@ -16,10 +16,17 @@ from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 
 
+async def _patch_schema(conn) -> None:
+    await conn.exec_driver_sql(
+        "ALTER TABLE school_profile ADD COLUMN IF NOT EXISTS ui_themes JSONB"
+    )
+
+
 async def init_db() -> None:
     async with engine.begin() as conn:
         await conn.exec_driver_sql("CREATE EXTENSION IF NOT EXISTS citext")
         await conn.run_sync(Base.metadata.create_all)
+        await _patch_schema(conn)
     print("Tables created.")
 
 
