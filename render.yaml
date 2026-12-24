@@ -1,0 +1,39 @@
+# Deploy API + PostgreSQL on Render (free tier ok for demos).
+# Connect Netlify frontend via NETLIFY_API_ORIGIN = this service's URL.
+# Dashboard: New > Blueprint > connect this repo.
+
+services:
+  - type: web
+    name: school-erp-api
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SEED_DEMO
+        value: "true"
+      - key: BACKGROUND_WORKER
+        value: "false"
+      - key: EMAIL_ENABLED
+        value: "false"
+      - key: SMS_PROVIDER
+        value: console
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: school-erp-db
+          property: connectionString
+
+databases:
+  - name: school-erp-db
+    plan: free
+    databaseName: school_erp
+    user: school

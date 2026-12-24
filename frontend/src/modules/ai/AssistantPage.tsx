@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Send, Trash2, Wrench } from "lucide-react";
 import clsx from "clsx";
 import { api, tokens } from "@/lib/api";
+import { siteUrl } from "@/lib/apiBase";
 import { PageHeader } from "@/components/ui";
 import { useAction, useGet, useToast } from "@/components/kit";
 import { Markdown } from "./shared";
@@ -19,7 +20,7 @@ const TOOL_LABEL: Record<string, string> = {
 const SUGGESTIONS = ["Which students in Grade 3 have attendance below 75%?", "How many students are in each class?", "What events are coming up?"];
 
 async function postChat(body: unknown, signal: AbortSignal): Promise<Response> {
-  const send = () => fetch("/api/v1/ai/assistant/chat", {
+  const send = () => fetch(siteUrl("/api/v1/ai/assistant/chat"), {
     method: "POST", signal,
     headers: { "Content-Type": "application/json", Accept: "text/event-stream", Authorization: `Bearer ${tokens.access ?? ""}` },
     body: JSON.stringify(body),

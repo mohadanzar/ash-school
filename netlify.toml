@@ -1,0 +1,18 @@
+# School ERP — frontend on Netlify (API is deployed separately, e.g. Render)
+# Docs: docs/NETLIFY.md
+
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build:netlify"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Security headers (optional)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

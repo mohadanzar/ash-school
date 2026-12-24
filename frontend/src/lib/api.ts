@@ -1,4 +1,5 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
+import { apiV1Base, siteUrl } from "./apiBase";
 
 const ACCESS = "erp.access";
 const REFRESH = "erp.refresh";
@@ -10,7 +11,7 @@ export const tokens = {
   clear() { try { localStorage.removeItem(ACCESS); localStorage.removeItem(REFRESH); } catch { /* ignore */ } },
 };
 
-export const api = axios.create({ baseURL: "/api/v1" });
+export const api = axios.create({ baseURL: apiV1Base() });
 
 api.interceptors.request.use((cfg) => {
   const t = tokens.access;
@@ -24,7 +25,7 @@ async function doRefresh(): Promise<string | null> {
   const rt = tokens.refresh;
   if (!rt) return null;
   try {
-    const { data } = await axios.post("/api/v1/auth/refresh", { refresh_token: rt });
+    const { data } = await axios.post(siteUrl("/api/v1/auth/refresh"), { refresh_token: rt });
     tokens.set(data.access_token, data.refresh_token);
     return data.access_token as string;
   } catch {

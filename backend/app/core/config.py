@@ -1,6 +1,16 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _async_db_url(url: str) -> str:
+    """Render/Heroku provide postgres://; SQLAlchemy async needs postgresql+asyncpg://."""
+    if url.startswith("postgres://"):
+        return "postgresql+asyncpg://" + url[len("postgres://") :]
+    if url.startswith("postgresql://") and "+asyncpg" not in url:
+        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
+    return url
 
 
 class Settings(BaseSettings):
@@ -40,6 +50,11 @@ class Settings(BaseSettings):
     rate_limit_auth_per_min: int = 10
     rate_limit_ai_per_min: int = 30
     rate_limit_default_per_min: int = 300
+
+    @field_validator("database_url", "test_database_url", mode="before")
+    @classmethod
+    def normalize_database_url(cls, v: str) -> str:
+        return _async_db_url(v) if isinstance(v, str) else v
 
     @property
     def cors_origin_list(self) -> list[str]:

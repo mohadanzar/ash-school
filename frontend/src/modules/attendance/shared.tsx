@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { api, errorMessage } from "@/lib/api";
+import { apiOrigin } from "@/lib/apiBase";
 import { useAuth } from "@/lib/auth";
 import { useGet } from "@/components/kit";
 import { Empty } from "@/components/ui";
@@ -99,7 +100,8 @@ export const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : "");
 /** Fetch a protected file (served from /files/..., not under /api/v1) and open it in a new tab or save it. */
 export async function fetchFileBlob(url: string, params?: Record<string, unknown>) {
   const isFiles = url.startsWith("/files/");
-  const res = await api.get<Blob>(url, { responseType: "blob", baseURL: isFiles ? "/" : undefined, params });
+  const fileBase = apiOrigin() || "/";
+  const res = await api.get<Blob>(url, { responseType: "blob", baseURL: isFiles ? fileBase : undefined, params });
   return res.data;
 }
 export async function openProtectedFile(url: string) {
